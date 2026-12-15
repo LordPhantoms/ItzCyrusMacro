@@ -14,6 +14,8 @@ public partial class MainWindow : Window
 {
     private readonly MacroEngine _engine = new();
     private readonly ObservableCollection<string> _activityEntries = new();
+    private readonly OptimizerMonitor _optimizerMonitor = new();
+    private CrosshairOverlayWindow? _crosshairOverlay;
     private bool _engineStarted;
 
     private TextBlock? _mainStatusText;
@@ -22,6 +24,25 @@ public partial class MainWindow : Window
     private TextBlock? _macroButtonText;
     private Button? _macroToggleButton;
     private ListBox? _activityList;
+
+    private ComboBox? _crosshairShapePicker;
+    private ComboBox? _crosshairColorPicker;
+    private TextBox? _crosshairHexInput;
+    private Slider? _crosshairSizeSlider;
+    private Slider? _crosshairGapSlider;
+    private Slider? _crosshairThicknessSlider;
+    private Slider? _crosshairOpacitySlider;
+    private Slider? _crosshairXSlider;
+    private Slider? _crosshairYSlider;
+    private Button? _crosshairToggleButton;
+    private TextBlock? _crosshairStateText;
+
+    private TextBlock? _cpuValueText;
+    private TextBlock? _ramValueText;
+    private TextBlock? _ramDetailText;
+    private ProgressBar? _cpuProgress;
+    private ProgressBar? _ramProgress;
+    private TextBlock? _optimizerCleanupStatus;
 
     public MainWindow()
     {
@@ -32,6 +53,8 @@ public partial class MainWindow : Window
         _engine.EnabledChanged += OnEngineEnabledChanged;
         _engine.MacroExecuted += OnMacroExecuted;
         _engine.ErrorOccurred += OnEngineError;
+        _optimizerMonitor.Updated += OnOptimizerUpdated;
+        _optimizerMonitor.Start();
         SourceInitialized += OnSourceInitialized;
     }
 
@@ -95,6 +118,8 @@ public partial class MainWindow : Window
         {
             "Macro" => BuildMacroPage(),
             "Settings" => BuildSettingsPage(),
+            "Crosshair" => BuildCrosshairPage(),
+            "Optimizer" => BuildOptimizerPage(),
             "Activity" => BuildActivityPage(),
             "About" => BuildAboutPage(),
             _ => BuildMacroPage()
@@ -117,7 +142,8 @@ public partial class MainWindow : Window
     {
         foreach (var pair in new (Button Button, string Key)[]
         {
-            (MacroNav, "Macro"), (SettingsNav, "Settings"), (ActivityNav, "Activity"), (AboutNav, "About")
+            (MacroNav, "Macro"), (SettingsNav, "Settings"), (CrosshairNav, "Crosshair"),
+            (OptimizerNav, "Optimizer"), (ActivityNav, "Activity"), (AboutNav, "About")
         })
         {
             bool active = pair.Button.Tag as string == selected;
@@ -329,6 +355,424 @@ public partial class MainWindow : Window
         return root;
     }
 
+    private UIElement BuildCrosshairPage()
+    {
+        var root = PageScroll();
+        var body = new StackPanel();
+        root.Content = body;
+        body.Children.Add(PageHeading("Crosshair Overlay", "نشانه‌گر شناور، شفاف و قابل تنظیم روی دسکتاپ"));
+
+        var overlayPanel = new StackPanel();
+        overlayPanel.Children.Add(SectionLabel("GLOBAL OVERLAY"));
+        _crosshairStateText = new TextBlock
+        {
+            Text = _crosshairOverlay != null ? "OVERLAY ACTIVE · ALWAYS ON TOP" : "OVERLAY DISABLED",
+            FontSize = 19,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush(_crosshairOverlay != null ? "#75E6BD" : "#B9C4DD"),
+            Margin = new Thickness(0, 13, 0, 5)
+        };
+        overlayPanel.Children.Add(_crosshairStateText);
+        overlayPanel.Children.Add(new TextBlock
+        {
+            Text = "لایهٔ شفاف ویندوز روی پنجره‌ها قرار می‌گیرد و کلیک‌های ماوس را عبور می‌دهد؛ نیازی به تزریق داخل بازی ندارد.",
+            Foreground = Brush("#98A8C7"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14)
+        });
+        _crosshairToggleButton = new Button
+        {
+            Style = (Style)FindResource("AccentButtonStyle"),
+            Content = _crosshairOverlay == null ? "ENABLE CROSSHAIR" : "DISABLE CROSSHAIR",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            MinWidth = 190
+        };
+        _crosshairToggleButton.Click += (_, _) => ToggleCrosshairOverlay();
+        overlayPanel.Children.Add(_crosshairToggleButton);
+        body.Children.Add(Card(overlayPanel, new Thickness(0, 0, 0, 14)));
+
+        var designGrid = new Grid();
+        designGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        designGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var shapePanel = new StackPanel();
+        shapePanel.Children.Add(SectionLabel("RETICLE DESIGN"));
+        shapePanel.Children.Add(new TextBlock { Text = "Shape", FontSize = 10, Foreground = Brush("#A7B4D0"), Margin = new Thickness(0, 12, 0, 6) });
+        _crosshairShapePicker = CreatePicker(new[] { "Classic Plus", "Dot", "Circle", "Circle + Dot", "Diamond", "Square", "Diagonal Cross", "T-Shape", "Tactical Ring" });
+        shapePanel.Children.Add(_crosshairShapePicker);
+        shapePanel.Children.Add(new TextBlock { Text = "Color preset", FontSize = 10, Foreground = Brush("#A7B4D0"), Margin = new Thickness(0, 15, 0, 6) });
+        _crosshairColorPicker = new ComboBox
+        {
+            Background = Brush("#1A2340"), Foreground = Brush("#E7ECFA"), BorderBrush = Brush("#53658B"),
+            BorderThickness = new Thickness(1), Padding = new Thickness(8), MinHeight = 35
+        };
+        foreach (var color in new (string Name, string Hex)[]
+        {
+            ("Nebula Purple", "#A78BFA"), ("Cosmic Cyan", "#55D8F2"), ("Laser Red", "#FF586B"),
+            ("Aurora Green", "#5CE1A6"), ("Pure White", "#FFFFFF"), ("Solar Yellow", "#FACC15"),
+            ("Tangerine", "#FB923C"), ("Electric Blue", "#478BFF")
+        })
+            _crosshairColorPicker.Items.Add(new ComboBoxItem { Content = color.Name, Tag = color.Hex });
+        _crosshairColorPicker.SelectedIndex = 0;
+        shapePanel.Children.Add(_crosshairColorPicker);
+
+        shapePanel.Children.Add(new TextBlock { Text = "Custom HEX color", FontSize = 10, Foreground = Brush("#A7B4D0"), Margin = new Thickness(0, 15, 0, 6) });
+        var hexRow = new Grid();
+        hexRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        hexRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _crosshairHexInput = new TextBox
+        {
+            Text = "#A78BFA", Background = Brush("#151E36"), Foreground = Brush("#E7ECFA"),
+            BorderBrush = Brush("#53658B"), BorderThickness = new Thickness(1), Padding = new Thickness(9, 7, 9, 7),
+            VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
+        };
+        hexRow.Children.Add(_crosshairHexInput);
+        var applyHex = new Button
+        {
+            Content = "APPLY", Style = (Style)FindResource("AccentButtonStyle"),
+            Padding = new Thickness(13, 8, 13, 8)
+        };
+        applyHex.Click += (_, _) => ApplyCustomCrosshairColor();
+        Grid.SetColumn(applyHex, 1);
+        hexRow.Children.Add(applyHex);
+        shapePanel.Children.Add(hexRow);
+
+        var dimensionsPanel = new StackPanel { Margin = new Thickness(17, 0, 0, 0) };
+        dimensionsPanel.Children.Add(SectionLabel("SIZE & POSITION"));
+        _crosshairSizeSlider = AddCrosshairSlider(dimensionsPanel, "Arm / radius size", 4, 36, 12);
+        _crosshairGapSlider = AddCrosshairSlider(dimensionsPanel, "Center gap", 0, 22, 5);
+        _crosshairThicknessSlider = AddCrosshairSlider(dimensionsPanel, "Line thickness", 1, 6, 2);
+        _crosshairOpacitySlider = AddCrosshairSlider(dimensionsPanel, "Opacity", 10, 100, 95, "%");
+        _crosshairXSlider = AddCrosshairSlider(dimensionsPanel, "Horizontal position (left / right)", -500, 500, 0, " px");
+        _crosshairYSlider = AddCrosshairSlider(dimensionsPanel, "Vertical position (up / down)", -350, 350, 0, " px");
+
+        var reset = new Button
+        {
+            Content = "RESET POSITION", Style = (Style)FindResource("AccentButtonStyle"),
+            HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 9, 14, 9),
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+        reset.Click += (_, _) =>
+        {
+            if (_crosshairXSlider != null) _crosshairXSlider.Value = 0;
+            if (_crosshairYSlider != null) _crosshairYSlider.Value = 0;
+            ApplyCrosshairSettings();
+        };
+        dimensionsPanel.Children.Add(reset);
+
+        Grid.SetColumn(dimensionsPanel, 1);
+        designGrid.Children.Add(shapePanel);
+        designGrid.Children.Add(dimensionsPanel);
+        body.Children.Add(Card(designGrid));
+
+        body.Children.Add(new TextBlock
+        {
+            Text = "نکته: بعضی بازی‌ها در حالت تمام‌صفحهٔ انحصاری یا طبق قوانین ضدتقلب خود، نمایش Overlayهای شخص ثالث را محدود می‌کنند. این برنامه هیچ روشی برای دور زدن Anti-Cheat ندارد؛ قوانین بازی را بررسی کن.",
+            FontSize = 10, Foreground = Brush("#E3C78C"), TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(5, 14, 5, 0)
+        });
+
+        _crosshairShapePicker.SelectionChanged += (_, _) => ApplyCrosshairSettings();
+        _crosshairColorPicker.SelectionChanged += (_, _) =>
+        {
+            if (_crosshairColorPicker.SelectedItem is ComboBoxItem item && item.Tag is string hex && _crosshairHexInput != null)
+                _crosshairHexInput.Text = hex;
+            ApplyCrosshairSettings();
+        };
+        return root;
+    }
+
+    private ComboBox CreatePicker(IEnumerable<string> values)
+    {
+        var picker = new ComboBox
+        {
+            Background = Brush("#1A2340"), Foreground = Brush("#E7ECFA"),
+            BorderBrush = Brush("#53658B"), BorderThickness = new Thickness(1),
+            Padding = new Thickness(8), MinHeight = 35
+        };
+        foreach (string value in values) picker.Items.Add(value);
+        picker.SelectedIndex = 0;
+        return picker;
+    }
+
+    private Slider AddCrosshairSlider(Panel parent, string title, double minimum, double maximum, double initial, string suffix = "")
+    {
+        var container = new StackPanel { Margin = new Thickness(0, 11, 0, 0) };
+        var line = new Grid();
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        line.Children.Add(new TextBlock { Text = title, FontSize = 10, Foreground = Brush("#A7B4D0") });
+        var valueText = new TextBlock { Text = initial.ToString("0") + suffix, FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Brush("#D8C9FF") };
+        Grid.SetColumn(valueText, 1);
+        line.Children.Add(valueText);
+        container.Children.Add(line);
+
+        var slider = new Slider
+        {
+            Minimum = minimum, Maximum = maximum, Value = initial, TickFrequency = 1,
+            IsSnapToTickEnabled = false, Margin = new Thickness(0, 1, 0, 0),
+            Foreground = Brush("#A78BFA"), Background = Brush("#35425E")
+        };
+        slider.ValueChanged += (_, e) =>
+        {
+            valueText.Text = e.NewValue.ToString("0") + suffix;
+            ApplyCrosshairSettings();
+        };
+        container.Children.Add(slider);
+        parent.Children.Add(container);
+        return slider;
+    }
+
+    private void ToggleCrosshairOverlay()
+    {
+        if (_crosshairOverlay == null)
+        {
+            try
+            {
+                _crosshairOverlay = new CrosshairOverlayWindow();
+                ApplyCrosshairSettings();
+                _crosshairOverlay.Show();
+                _crosshairOverlay.ApplySettings(
+                    GetCrosshairShape(), GetCrosshairColor(),
+                    _crosshairSizeSlider?.Value ?? 12, _crosshairGapSlider?.Value ?? 5,
+                    _crosshairThicknessSlider?.Value ?? 2, (_crosshairOpacitySlider?.Value ?? 95) / 100,
+                    _crosshairXSlider?.Value ?? 0, _crosshairYSlider?.Value ?? 0);
+                AddActivity("Crosshair overlay enabled · transparent topmost window");
+            }
+            catch (Exception ex)
+            {
+                _crosshairOverlay = null;
+                MessageBox.Show(this, "فعال‌کردن Crosshair انجام نشد.\n" + ex.Message,
+                    "ItzCyrus Macro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        else
+        {
+            var old = _crosshairOverlay;
+            _crosshairOverlay = null;
+            old.Close();
+            AddActivity("Crosshair overlay disabled");
+        }
+        UpdateCrosshairState();
+    }
+
+    private string GetCrosshairShape() => _crosshairShapePicker?.SelectedItem?.ToString() ?? "Classic Plus";
+
+    private Color GetCrosshairColor()
+    {
+        if (_crosshairHexInput != null)
+        {
+            try { return (Color)ColorConverter.ConvertFromString(_crosshairHexInput.Text.Trim()); }
+            catch { }
+        }
+        if (_crosshairColorPicker?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
+            return (Color)ColorConverter.ConvertFromString(hex);
+        return Color.FromRgb(167, 139, 250);
+    }
+
+    private void ApplyCustomCrosshairColor()
+    {
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(_crosshairHexInput?.Text.Trim() ?? "#A78BFA");
+            if (_crosshairHexInput != null) _crosshairHexInput.Text = color.ToString();
+            ApplyCrosshairSettings();
+        }
+        catch
+        {
+            MessageBox.Show(this, "کد رنگ معتبر نیست. نمونه: #A78BFA", "Custom color",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void ApplyCrosshairSettings()
+    {
+        if (_crosshairOverlay == null) return;
+        _crosshairOverlay.ApplySettings(
+            GetCrosshairShape(), GetCrosshairColor(),
+            _crosshairSizeSlider?.Value ?? 12, _crosshairGapSlider?.Value ?? 5,
+            _crosshairThicknessSlider?.Value ?? 2, (_crosshairOpacitySlider?.Value ?? 95) / 100,
+            _crosshairXSlider?.Value ?? 0, _crosshairYSlider?.Value ?? 0);
+    }
+
+    private void UpdateCrosshairState()
+    {
+        bool enabled = _crosshairOverlay != null;
+        if (_crosshairStateText != null)
+        {
+            _crosshairStateText.Text = enabled ? "OVERLAY ACTIVE · ALWAYS ON TOP" : "OVERLAY DISABLED";
+            _crosshairStateText.Foreground = Brush(enabled ? "#75E6BD" : "#B9C4DD");
+        }
+        if (_crosshairToggleButton != null)
+            _crosshairToggleButton.Content = enabled ? "DISABLE CROSSHAIR" : "ENABLE CROSSHAIR";
+    }
+
+    private UIElement BuildOptimizerPage()
+    {
+        var root = PageScroll();
+        var body = new StackPanel();
+        root.Content = body;
+        body.Children.Add(PageHeading("Optimizer", "Game Booster امن؛ پایش لحظه‌ای و میانبرهای بهینه‌سازی ویندوز"));
+
+        var stats = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+        stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var cpuPanel = new StackPanel();
+        cpuPanel.Children.Add(SectionLabel("PROCESSOR LOAD"));
+        _cpuValueText = new TextBlock { Text = "—%", FontSize = 32, FontWeight = FontWeights.Bold, Foreground = Brush("#8DDDF6"), Margin = new Thickness(0, 12, 0, 5) };
+        cpuPanel.Children.Add(_cpuValueText);
+        _cpuProgress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 9, Background = Brush("#263450"), Foreground = Brush("#55C8F5"), BorderThickness = new Thickness(0) };
+        cpuPanel.Children.Add(_cpuProgress);
+        cpuPanel.Children.Add(new TextBlock { Text = "Live system CPU utilization", FontSize = 9, Foreground = Brush("#7F8EAE"), Margin = new Thickness(0, 9, 0, 0) });
+
+        var ramPanel = new StackPanel();
+        ramPanel.Children.Add(SectionLabel("PHYSICAL MEMORY"));
+        _ramValueText = new TextBlock { Text = "—%", FontSize = 32, FontWeight = FontWeights.Bold, Foreground = Brush("#75E6BD"), Margin = new Thickness(0, 12, 0, 5) };
+        ramPanel.Children.Add(_ramValueText);
+        _ramProgress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 9, Background = Brush("#263450"), Foreground = Brush("#75E6BD"), BorderThickness = new Thickness(0) };
+        ramPanel.Children.Add(_ramProgress);
+        _ramDetailText = new TextBlock { Text = "Reading memory…", FontSize = 9, Foreground = Brush("#7F8EAE"), Margin = new Thickness(0, 9, 0, 0) };
+        ramPanel.Children.Add(_ramDetailText);
+
+        var cpuCard = Card(cpuPanel, new Thickness(0, 0, 8, 0));
+        var ramCard = Card(ramPanel, new Thickness(8, 0, 0, 0));
+        stats.Children.Add(cpuCard);
+        Grid.SetColumn(ramCard, 1);
+        stats.Children.Add(ramCard);
+        body.Children.Add(stats);
+
+        var actions = new StackPanel();
+        actions.Children.Add(SectionLabel("SAFE WINDOWS GAME TUNING"));
+        actions.Children.Add(new TextBlock { Text = "میانبرهای رسمی ویندوز", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brush("#E3E9FB"), Margin = new Thickness(0, 7, 0, 13) });
+        var actionGrid = new Grid();
+        actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        actionGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        actionGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        actionGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        AddOptimizerAction(actionGrid, "GAME MODE", "تنظیمات رسمی Game Mode ویندوز", "ms-settings:gaming-gamemode", 0, 0);
+        AddOptimizerAction(actionGrid, "GRAPHICS SETTINGS", "انتخاب GPU برای هر بازی", "ms-settings:display-graphics", 0, 1);
+        AddOptimizerAction(actionGrid, "POWER MODE", "تنظیمات برق و عملکرد", "ms-settings:powersleep", 1, 0);
+        AddOptimizerAction(actionGrid, "STARTUP APPS", "مدیریت برنامه‌های شروع ویندوز", "ms-settings:startupapps", 1, 1);
+        AddOptimizerAction(actionGrid, "STORAGE", "تنظیمات مدیریت فضای ذخیره‌سازی", "ms-settings:storage", 2, 0);
+        actions.Children.Add(actionGrid);
+        body.Children.Add(Card(actions, new Thickness(0, 0, 0, 14)));
+
+        var cleanupPanel = new StackPanel();
+        cleanupPanel.Children.Add(SectionLabel("TEMPORARY FILE CLEANUP"));
+        cleanupPanel.Children.Add(new TextBlock
+        {
+            Text = "فقط پوشهٔ موقت حساب کاربری فعلی بررسی می‌شود. فایل‌های قفل‌شده و مسیرهای پیوندی نادیده گرفته می‌شوند.",
+            FontSize = 10, Foreground = Brush("#A0AECA"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 13)
+        });
+        var cleanButton = new Button
+        {
+            Content = "CLEAN USER TEMP FILES",
+            Style = (Style)FindResource("AccentButtonStyle"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(17, 10, 17, 10)
+        };
+        cleanButton.Click += async (_, _) => await CleanUserTempAsync(cleanButton);
+        cleanupPanel.Children.Add(cleanButton);
+        _optimizerCleanupStatus = new TextBlock { Text = "هیچ تغییری در سرویس‌ها، رجیستری یا تنظیمات امنیتی انجام نمی‌شود.", FontSize = 10, Foreground = Brush("#8C9BBA"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
+        cleanupPanel.Children.Add(_optimizerCleanupStatus);
+        body.Children.Add(Card(cleanupPanel));
+
+        body.Children.Add(new TextBlock
+        {
+            Text = "توجه: این ابزار FPS بیشتر را تضمین نمی‌کند. نتیجه به سخت‌افزار، بازی و تنظیمات بستگی دارد؛ تغییرات پیشنهادی از صفحات رسمی Windows انجام می‌شوند.",
+            FontSize = 10, Foreground = Brush("#E3C78C"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(5, 13, 5, 0)
+        });
+        return root;
+    }
+
+    private void AddOptimizerAction(Grid grid, string title, string subtitle, string uri, int row, int column)
+    {
+        var panel = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 7, row == 0 ? 0 : 9, column == 0 ? 7 : 0, 0) };
+        var button = new Button
+        {
+            Content = title,
+            Style = (Style)FindResource("AccentButtonStyle"),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(12, 10, 12, 10)
+        };
+        button.Click += (_, _) => OpenWindowsSettings(uri);
+        panel.Children.Add(button);
+        panel.Children.Add(new TextBlock { Text = subtitle, FontSize = 9, Foreground = Brush("#8494B3"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 5, 2, 0) });
+        Grid.SetRow(panel, row);
+        Grid.SetColumn(panel, column);
+        grid.Children.Add(panel);
+    }
+
+    private void OnOptimizerUpdated(SystemSnapshot snapshot)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => OnOptimizerUpdated(snapshot)));
+            return;
+        }
+        if (_cpuValueText != null) _cpuValueText.Text = $"{snapshot.CpuPercent:0}%";
+        if (_cpuProgress != null) _cpuProgress.Value = snapshot.CpuPercent;
+        if (snapshot.TotalMemory > 0)
+        {
+            double percent = 100d * snapshot.UsedMemory / snapshot.TotalMemory;
+            if (_ramValueText != null) _ramValueText.Text = $"{percent:0}%";
+            if (_ramProgress != null) _ramProgress.Value = percent;
+            if (_ramDetailText != null)
+                _ramDetailText.Text = $"{FormatBytes(snapshot.UsedMemory)} used / {FormatBytes(snapshot.TotalMemory)} total";
+        }
+    }
+
+    private async Task CleanUserTempAsync(Button button)
+    {
+        var answer = MessageBox.Show(this,
+            "فقط محتویات پوشهٔ TEMP حساب کاربری فعلی پاک می‌شود. فایل‌های در حال استفاده حذف نمی‌شوند. ادامه می‌دهی؟",
+            "Safe temporary cleanup", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        button.IsEnabled = false;
+        button.Content = "CLEANING…";
+        if (_optimizerCleanupStatus != null) _optimizerCleanupStatus.Text = "در حال بررسی فایل‌های موقت حساب کاربری…";
+        try
+        {
+            TempCleanupResult result = await Task.Run(() => SafeTempCleaner.CleanCurrentUserTemp());
+            string summary = $"حذف‌شده: {result.DeletedFiles:N0} فایل · آزادشده: {FormatBytes((ulong)Math.Max(0, result.ReclaimedBytes))} · ردشده: {result.SkippedItems:N0}";
+            if (_optimizerCleanupStatus != null) _optimizerCleanupStatus.Text = summary;
+            AddActivity("Safe TEMP cleanup · " + summary);
+        }
+        catch (Exception ex)
+        {
+            if (_optimizerCleanupStatus != null) _optimizerCleanupStatus.Text = "پاک‌سازی کامل نشد: " + ex.Message;
+            AddActivity("TEMP cleanup error · " + ex.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+            button.Content = "CLEAN USER TEMP FILES";
+        }
+    }
+
+    private static string FormatBytes(ulong bytes)
+    {
+        string[] units = { "B", "KB", "MB", "GB", "TB" };
+        double value = bytes;
+        int index = 0;
+        while (value >= 1024 && index < units.Length - 1) { value /= 1024; index++; }
+        return $"{value:0.0} {units[index]}";
+    }
+
+    private static void OpenWindowsSettings(string uri)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("باز کردن تنظیمات ویندوز انجام نشد.\n" + ex.Message,
+                "ItzCyrus Optimizer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private UIElement BuildAboutPage()
     {
         var root = PageScroll();
@@ -510,6 +954,9 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _engine.Dispose();
+        _optimizerMonitor.Dispose();
+        _crosshairOverlay?.Close();
+        _crosshairOverlay = null;
         GalaxyLayer.AnimationEnabled = false;
         base.OnClosed(e);
     }
