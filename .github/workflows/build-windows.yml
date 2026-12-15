@@ -1,0 +1,44 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish self-contained Windows executable
+        shell: pwsh
+        run: >-
+          dotnet publish .\ItzCyrusMacro\ItzCyrusMacro.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:IncludeAllContentForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          --output .\publish
+
+      - name: Upload ItzCyrusMacro.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: ItzCyrusMacro-Windows-x64
+          path: .\publish\ItzCyrusMacro.exe
+          if-no-files-found: error
+          compression-level: 0
