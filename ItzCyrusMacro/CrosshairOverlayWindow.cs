@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -53,6 +54,7 @@ public sealed class CrosshairOverlayWindow : Window
         _canvas.IsHitTestVisible = false;
         Content = _canvas;
         SizeChanged += (_, _) => Redraw();
+        Loaded += (_, _) => Redraw();
     }
 
     public void ApplySettings(string shape, Color color, double size, double gap,
@@ -84,8 +86,9 @@ public sealed class CrosshairOverlayWindow : Window
     {
         if (!IsLoaded && _canvas.ActualWidth <= 0) return;
         _canvas.Children.Clear();
-        double centerX = _canvas.ActualWidth / 2 + _offsetX;
-        double centerY = _canvas.ActualHeight / 2 + _offsetY;
+        // Anchor the reticle to the primary display even when the virtual desktop spans multiple monitors.
+        double centerX = SystemParameters.PrimaryScreenWidth / 2 - SystemParameters.VirtualScreenLeft + _offsetX;
+        double centerY = SystemParameters.PrimaryScreenHeight / 2 - SystemParameters.VirtualScreenTop + _offsetY;
         var brush = new SolidColorBrush(_color) { Opacity = _opacity };
         var glow = new DropShadowEffect
         {
