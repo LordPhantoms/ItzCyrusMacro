@@ -79,6 +79,12 @@
                             <Button x:Name="SettingsNav" Tag="Settings" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Foreground="#82CFF4" FontSize="16" Width="29"/><TextBlock Text="Settings" VerticalAlignment="Center"/></StackPanel>
                             </Button>
+                            <Button x:Name="CrosshairNav" Tag="Crosshair" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◎" Foreground="#6EDDF0" FontSize="18" Width="29"/><TextBlock Text="Crosshair Overlay" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
+                            <Button x:Name="OptimizerNav" Tag="Optimizer" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⚡" Foreground="#72E6B7" FontSize="16" Width="29"/><TextBlock Text="Optimizer" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
                             <Button x:Name="ActivityNav" Tag="Activity" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="◷" Foreground="#A9A0FF" FontSize="18" Width="29"/><TextBlock Text="Activity Log" VerticalAlignment="Center"/></StackPanel>
                             </Button>
@@ -107,7 +113,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="ITZCYRUS MACRO  •  BUILT FOR WINDOWS" FontSize="9" Foreground="#7180A0" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="v1.0.0  |  Made with ♥ by ItzCyrus" FontSize="9" Foreground="#8592B0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="NEBULA v1.1.0  |  Made with ♥ by ItzCyrus" FontSize="9" Foreground="#8592B0" VerticalAlignment="Center" />
             </Grid>
         </Grid>
     </Grid>
