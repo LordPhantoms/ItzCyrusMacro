@@ -1,40 +1,46 @@
-# ItzCyrus Macro — Galaxy Edition
+# ItzCyrus Macro — NEBULA Edition v1.1.0
 
-نسخهٔ بومی ویندوزی با C# و WPF؛ بدون Python، بدون پنجرهٔ CMD و بدون وابستگی خارجی در زمان اجرا.
+Native Windows desktop application built with C# and WPF. No Python runtime and no console window.
 
-## امکانات
+## Features
 
-- رابط کهکشانی با ستاره‌ها و سحابی‌های متحرک
-- صفحات Macro Control، Settings، Activity Log و About؛ بدون Dashboard
-- معرفی سازنده با لینک آپارات و روبیکا
-- تشخیص سراسری رها شدن کلیک راست و میانبر DELETE با Windows Low-Level Hooks
-- ارسال ورودی با Windows SendInput
-- شمارنده Combo و گزارش رویدادها
+- Animated galaxy / nebula background
+- Macro Control, Settings, Crosshair Overlay, Optimizer, Activity Log and About pages (no Dashboard)
+- Original BloodLine macro profile retained: right mouse release trigger, DELETE toggle, Q → E → Q → = and 30 ms key-down per key
+- Transparent, always-on-top, mouse-click-through Crosshair overlay with several shapes, color presets/custom HEX, size, gap, thickness, opacity and X/Y offset
+- Multi-monitor virtual desktop bounds for the crosshair overlay
+- Live read-only CPU and physical memory monitor
+- Shortcuts to official Windows Game Mode, Graphics, Power, Startup Apps and Storage settings
+- Confirmed cleanup limited to the current user's TEMP folder; locked files and reparse points are skipped
+- About section with Aparat and Rubika links
 
-## موتور ماکرو
+## Crosshair overlay notes
 
-این نسخه بر اساس ساختار فایل BloodLine ارائه‌شده ساخته شده است: رویداد رها شدن دکمهٔ راست ماوس، کلید DELETE برای روشن/خاموش کردن و پروفایل ورودی Q → E → Q → = با نگه‌داشتن ۳۰ میلی‌ثانیه‌ای هر کلید. فقط یک توالی در هر لحظه اجرا می‌شود.
+The overlay is a standard transparent topmost Windows window; it does not inject code into games, read game memory or bypass anti-cheat. Some games may not display third-party overlays in exclusive fullscreen, and some game rules prohibit them. Check the rules of the game being played.
 
-## ساخت EXE مستقل
+## Optimizer notes
 
-پروژه با .NET 10 و WPF برای Windows x64 تنظیم شده است. در زمان اجرا به نصب Python یا .NET روی سیستم مقصد نیاز ندارد.
+Optimizer tools are intentionally safe and reversible. They monitor system usage, open supported Windows settings pages, and offer user-confirmed cleanup of the current user's temporary directory. They do not disable Windows security, kill background processes, modify services or edit the registry. No universal FPS increase is guaranteed; results depend on the PC and game.
 
-### ساخت دستی روی ویندوز
+## Build standalone EXE
 
-1. .NET 10 SDK را نصب کنید.
-2. پوشهٔ پروژه را در PowerShell باز کنید.
-3. دستور ./Build-Windows.ps1 را اجرا کنید.
-4. خروجی در publish/ItzCyrusMacro.exe قرار می‌گیرد.
+The project targets .NET 10 WPF for Windows x64. The published executable is self-contained and single-file.
 
-### ساخت با GitHub Actions
+### GitHub Actions
 
-با هر push به شاخهٔ main، workflow ویندوزی اجرا می‌شود. در تب Actions آخرین اجرای موفق با نام **Build Windows EXE** را باز و Artifact با نام ItzCyrusMacro-Windows-x64 را دانلود کنید. فایل EXE داخل ZIP آرتیفکت قرار دارد.
+Each push to main/master or manual workflow dispatch runs **Build Windows EXE**. Open the Actions tab and download the latest successful `ItzCyrusMacro-Windows-x64` artifact. The EXE is inside the artifact.
 
-## کانال‌ها
+### Local Windows build
 
-- آپارات: https://aparat.com/ItzCyrus
-- روبیکا: https://rubika.ir/ItzCyrus
+Install the .NET 10 SDK and run:
 
-## سازگاری
+```powershell
+./Build-Windows.ps1
+```
 
-هدف پروژه Windows 10/11 x64 است. ممکن است برای ارسال ورودی به بعضی بازی‌ها لازم باشد برنامه و بازی با سطح دسترسی یکسان اجرا شوند. رفتار موتور در بعضی چیدمان‌های صفحه‌کلید می‌تواند با چیدمان فعال ویندوز متفاوت باشد.
+Output: `publish/ItzCyrusMacro.exe`
+
+## Official channels
+
+- Aparat: https://aparat.com/ItzCyrus
+- Rubika: https://rubika.ir/ItzCyrus
