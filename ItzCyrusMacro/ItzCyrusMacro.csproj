@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ItzCyrusMacro</AssemblyName>
+    <RootNamespace>ItzCyrusMacro</RootNamespace>
+    <Title>ItzCyrus Macro</Title>
+    <Product>ItzCyrus Macro</Product>
+    <Company>ItzCyrus</Company>
+    <Authors>ItzCyrus</Authors>
+    <Description>Native Windows macro utility with an animated galaxy interface.</Description>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>
