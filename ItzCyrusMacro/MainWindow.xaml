@@ -1,0 +1,114 @@
+<Window x:Class="ItzCyrusMacro.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ItzCyrusMacro"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="ItzCyrus Macro" Width="1180" Height="780" MinWidth="980" MinHeight="680"
+        WindowStyle="None" ResizeMode="CanResize" Background="#060814" Foreground="#EEF3FF"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="7" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid>
+        <local:GalaxyBackground x:Name="GalaxyLayer" />
+        <Rectangle Fill="#C9060A18" />
+
+        <Grid Margin="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="62" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="27" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#D90D1428" BorderBrush="#384A6C" BorderThickness="1" CornerRadius="15" Padding="14,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                MouseLeftButtonDown="BrandHeader_MouseLeftButtonDown" Cursor="SizeAll">
+                        <Border Width="43" Height="43" Margin="0,0,11,0" CornerRadius="13" BorderThickness="1" BorderBrush="#887A5ACB">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#332C5B" Offset="0" />
+                                    <GradientStop Color="#101D3A" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Ellipse Width="29" Height="29" Stroke="#9D8AF5" StrokeThickness="1.2" />
+                                <Ellipse Width="19" Height="19" Stroke="#54C9F0" StrokeThickness="1" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="-35" /></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock Text="✦" Foreground="#E5D9FF" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="ITZCYRUS  MACRO" FontSize="15" FontWeight="Bold" Foreground="#F4F2FF" />
+                            <TextBlock Text="GALAXY EDITION  •  WINDOWS" FontSize="9" FontWeight="SemiBold" Foreground="#8C9ABD" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#17283A32" BorderBrush="#3A8A6C" BorderThickness="1" CornerRadius="9" Padding="10,6" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="EngineStatusDot" Width="7" Height="7" Fill="#49D8A1" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="EngineStatusText" Text="ENGINE READY" FontSize="9" FontWeight="Bold" Foreground="#8DEBC7" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource WindowButtonStyle}" Content="—" Click="Minimize_Click" ToolTip="Minimize" />
+                        <Button Style="{StaticResource WindowButtonStyle}" Content="□" Click="Maximize_Click" ToolTip="Maximize" />
+                        <Button Style="{StaticResource WindowButtonStyle}" Content="×" Click="Close_Click" ToolTip="Close" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="0,14,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="224" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="#D90C1327" BorderBrush="#344664" BorderThickness="1" CornerRadius="17" Padding="14">
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="CONTROL CENTER" Foreground="#7283A8" FontSize="9" FontWeight="Bold" Margin="9,8,0,14" />
+                            <Button x:Name="MacroNav" Tag="Macro" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click" Background="#362D2B56" BorderBrush="#6B5A91" Foreground="#F1EAFE">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◈" Foreground="#C6A8FF" FontSize="17" Width="29"/><TextBlock Text="Macro Control" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
+                            <Button x:Name="SettingsNav" Tag="Settings" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Foreground="#82CFF4" FontSize="16" Width="29"/><TextBlock Text="Settings" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
+                            <Button x:Name="ActivityNav" Tag="Activity" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="◷" Foreground="#A9A0FF" FontSize="18" Width="29"/><TextBlock Text="Activity Log" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
+                            <Button x:Name="AboutNav" Tag="About" Style="{StaticResource NavButtonStyle}" Click="Navigation_Click">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="✦" Foreground="#65DCCB" FontSize="17" Width="29"/><TextBlock Text="About" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Border DockPanel.Dock="Bottom" Background="#172039" CornerRadius="12" Padding="11" Margin="2,14,2,2">
+                            <StackPanel>
+                                <TextBlock Text="ORIGINAL PROFILE" FontSize="9" FontWeight="Bold" Foreground="#8B9BBC" />
+                                <TextBlock Text="30 ms  •  Q / E / Q / =" FontSize="11" FontWeight="SemiBold" Foreground="#D9D4FF" Margin="0,7,0,0" />
+                                <TextBlock Text="BloodLine engine port" FontSize="9" Foreground="#7585A9" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="1" Margin="14,0,0,0" Background="#A90B1124" BorderBrush="#30415F" BorderThickness="1" CornerRadius="17" ClipToBounds="True">
+                    <ContentControl x:Name="PageHost" />
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="2" Margin="5,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="ITZCYRUS MACRO  •  BUILT FOR WINDOWS" FontSize="9" Foreground="#7180A0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="v1.0.0  |  Made with ♥ by ItzCyrus" FontSize="9" Foreground="#8592B0" VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
